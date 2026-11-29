@@ -133,9 +133,15 @@ class AkShareAdapter(DataAdapter):
 
     @staticmethod
     def _fetch_hist(code: str, start_date: date, end_date: date) -> pd.DataFrame:
-        """Synchronous akshare call."""
+        """Synchronous akshare call.
+
+        akshare >= 1.20.46 renamed ``stock_zh_a_hist`` to ``stock_zh_a_hist_em``
+        (same signature and Chinese column names).  Fall back to the legacy
+        name for older versions still pinned by downstream users.
+        """
         ak = _ensure_akshare()
-        df = ak.stock_zh_a_hist(
+        fetch_hist = getattr(ak, "stock_zh_a_hist_em", None) or ak.stock_zh_a_hist
+        df = fetch_hist(
             symbol=code,
             period="daily",
             start_date=start_date.strftime("%Y%m%d"),

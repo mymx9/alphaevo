@@ -1,5 +1,6 @@
 """Tests for AkShareAdapter — A-share data adapter (unit tests with mocks)."""
 
+import types
 from datetime import date
 from unittest.mock import patch
 
@@ -127,3 +128,43 @@ class TestAkShareAdapter:
             df = await adapter.get_index_data("000300", date(2024, 1, 1), date(2024, 1, 5))
             assert not df.empty
             assert "close" in df.columns
+
+
+class TestFetchHistApiName:
+    """akshare >= 1.20.46 renamed stock_zh_a_hist → stock_zh_a_hist_em."""
+
+    @staticmethod
+    def _fake_ak(legacy: bool = False) -> tuple[types.SimpleNamespace, str]:
+        calls: list[str] = []
+
+        def em_fn(**kwargs):
+            calls.append("em")
+            return pd.DataFrame({"日期": ["2024-01-02"], "收盘": [10.0]})
+
+        def legacy_fn(**kwargs):
+            calls.append("legacy")
+            return pd.DataFrame({"日期": ["2024-01-02"], "收盘": [10.0]})
+
+        if legacy:
+            ak = types.SimpleNamespace(stock_zh_a_hist=legacy_fn)
+        else:
+            ak = types.SimpleNamespace(stock_zh_a_hist_em=em_fn, stock_zh_a_hist=legacy_fn)
+        return ak, calls  # type: ignore[return-value]
+
+    def test_uses_em_variant_when_available(self):
+        fake_ak, calls = self._fake_ak()
+        with patch(
+            "alphaevo.data.adapters.akshare._ensure_akshare", return_value=fake_ak
+        ):
+            df = AkShareAdapter._fetch_hist("600519", date(2024, 1, 1), date(2024, 1, 31))
+        assert calls == ["em"]
+        assert not df.empty
+
+    def test_falls_back_to_legacy_name(self):
+        fake_ak, calls = self._fake_ak(legacy=True)
+        with patch(
+            "alphaevo.data.adapters.akshare._ensure_akshare", return_value=fake_ak
+        ):
+            df = AkShareAdapter._fetch_hist("600519", date(2024, 1, 1), date(2024, 1, 31))
+        assert calls == ["legacy"]
+        assert not df.empty

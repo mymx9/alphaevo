@@ -134,6 +134,36 @@ class TestChangeTypes:
         rsi = [c for c in new.entry.conditions if c.indicator == "rsi_14"][0]
         assert rsi.value == 35
 
+    def test_dict_to_value_is_rejected_not_assigned(self, mutator):
+        """LLM-emitted structured values must not leak into condition.value.
+
+        Without validate_assignment, ``cond.value = {...}`` would succeed and
+        crash the backtest later with float-vs-dict comparison.
+        """
+        s = _make_strategy()
+        bad = StrategyChange(
+            change_type=ChangeType.TIGHTEN_FILTER,
+            target="entry.conditions[indicator=rsi_14].value",
+            to_value={"min": 0.05, "max": 0.20},
+        )
+        good = StrategyChange(
+            change_type=ChangeType.LOOSEN_FILTER,
+            target="entry.conditions[indicator=volume_ratio_1d_5d].value",
+            to_value=1.8,
+        )
+        # Non-atomic: the bad change is skipped, others still apply.
+        new = mutator.mutate(s, [bad, good])
+        rsi = [c for c in new.entry.conditions if c.indicator == "rsi_14"][0]
+        assert rsi.value == 30
+        vol = [c for c in new.entry.conditions if c.indicator == "volume_ratio_1d_5d"][0]
+        assert vol.value == 1.8
+        # Atomic: the bad change propagates as MutationError.
+        with pytest.raises(MutationError):
+            mutator.mutate(s, [bad], atomic=True)
+        # Only-bad bundles raise in non-atomic mode too (no changes applied).
+        with pytest.raises(MutationError):
+            mutator.mutate(s, [bad])
+
     def test_add_condition(self, mutator):
         s = _make_strategy()
         original_count = len(s.entry.conditions)
