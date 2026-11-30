@@ -62,6 +62,12 @@ class ConditionEvaluator:
             elif isinstance(expected, (int, float)):
                 actual = float(actual)
                 expected = float(expected)
+            elif isinstance(expected, str):
+                # Legacy/LLM string values: numeric strings compare as
+                # numbers; anything else can never match, so block instead
+                # of crashing the backtest with float-vs-str TypeError.
+                expected = float(expected.strip())
+                actual = float(actual)
         except (TypeError, ValueError):
             return False
 

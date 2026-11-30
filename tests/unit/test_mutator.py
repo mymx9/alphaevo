@@ -188,6 +188,41 @@ class TestChangeTypes:
             mutator.mutate(s, [change])
         assert s.entry.conditions[0].value == 30  # original untouched
 
+    def test_bare_target_without_value_suffix_still_guarded(self, mutator):
+        """LLMs may omit the '.value' suffix — the fallback must stay guarded.
+
+        Regression: target 'entry.conditions[indicator=rsi_14]' (no .value)
+        bypassed the scalar guard and let a str reach cond.value, crashing
+        the CI arena run with float-vs-str TypeError in the backtest.
+        """
+        s = _make_strategy()
+        bad = StrategyChange(
+            change_type=ChangeType.TIGHTEN_FILTER,
+            target="entry.conditions[indicator=rsi_14]",
+            to_value="0.05-0.20",
+        )
+        with pytest.raises(MutationError):
+            mutator.mutate(s, [bad])
+        assert s.entry.conditions[0].value == 30  # original untouched
+        # None on a bare target is a no-op, consistent with .value targets.
+        none_change = StrategyChange(
+            change_type=ChangeType.TIGHTEN_FILTER,
+            target="entry.conditions[indicator=rsi_14]",
+            to_value=None,
+        )
+        new = mutator.mutate(s, [none_change])
+        rsi = [c for c in new.entry.conditions if c.indicator == "rsi_14"][0]
+        assert rsi.value == 30
+        # Numeric strings on bare targets still apply (coerced upstream).
+        num_change = StrategyChange(
+            change_type=ChangeType.TIGHTEN_FILTER,
+            target="entry.conditions[indicator=rsi_14]",
+            to_value="25",
+        )
+        new = mutator.mutate(s, [num_change])
+        rsi = [c for c in new.entry.conditions if c.indicator == "rsi_14"][0]
+        assert rsi.value == 25
+
     def test_add_condition(self, mutator):
         s = _make_strategy()
         original_count = len(s.entry.conditions)

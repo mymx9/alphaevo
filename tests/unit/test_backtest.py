@@ -428,6 +428,25 @@ class TestConditionEvaluator:
         result = self.evaluator.evaluate_entry(entry, df, 20)
         assert result is True
 
+    def test_numeric_string_value_compares_as_number(self) -> None:
+        """Legacy/LLM numeric strings must behave like their number."""
+        df = _make_ohlcv(30)
+        cond = StrategyCondition(indicator="rsi_14", op="<", value="100")
+        assert self.evaluator.evaluate_condition(cond, df, 20) is True
+        cond_lo = StrategyCondition(indicator="rsi_14", op=">", value="0")
+        assert self.evaluator.evaluate_condition(cond_lo, df, 20) is True
+
+    def test_garbage_string_value_blocks_not_crashes(self) -> None:
+        """Non-numeric string values must block (False), never TypeError.
+
+        Regression: a float-vs-str TypeError in the CI arena run crashed the
+        whole observatory because a str value reached the comparison.
+        """
+        df = _make_ohlcv(30)
+        for garbage in ("0.05-0.20", "about 20", ""):
+            cond = StrategyCondition(indicator="rsi_14", op=">", value=garbage)
+            assert self.evaluator.evaluate_condition(cond, df, 20) is False
+
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Market Rule Tests

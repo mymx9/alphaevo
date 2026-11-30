@@ -329,8 +329,17 @@ def _update_condition_value(strategy: Strategy, change: StrategyChange) -> None:
         + strategy.entry.filters
     ):
         if cond.indicator == indicator:
-            if sanitized_value is not None:
-                cond.value = sanitized_value
+            # Same scalar policy as .value targets above: this fallback also
+            # writes cond.value and must never let non-scalars through
+            # (LLMs sometimes omit the ".value" suffix from the target).
+            if sanitized_value is None:
+                return  # no-op
+            if not isinstance(sanitized_value, (bool, int, float)):
+                raise MutationError(
+                    f"Condition value must be a scalar, got {type(sanitized_value).__name__}: "
+                    f"{sanitized_value!r}"
+                )
+            cond.value = sanitized_value
             return
 
     raise MutationError(f"Condition with indicator={indicator} not found")
