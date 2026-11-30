@@ -18,7 +18,7 @@ on:
       market:
         description: "Benchmark market preset: us or cn"
         required: false
-        default: "us"
+        default: "cn"
       notify:
         description: "Send evolution & veto digest to configured notification channels"
         required: false
@@ -71,7 +71,7 @@ jobs:
           # Dispatch inputs are passed as environment variables (not shell
           # interpolation) so untrusted strings can never break out of quoting.
           ARENA_ROUNDS: ${{ inputs.rounds || '3' }}
-          ARENA_MARKET: ${{ inputs.market || 'us' }}
+          ARENA_MARKET: ${{ inputs.market || 'cn' }}
         run: |
           LIVE_FLAG=""
           if [ "${{ github.event_name == 'schedule' }}" = "true" ] || [ "${{ inputs.live == true }}" = "true" ]; then
