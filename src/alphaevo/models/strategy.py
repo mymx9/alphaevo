@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from alphaevo.models.enums import MarketType, StrategyCategory, StrategyStatus
 
@@ -38,6 +38,8 @@ class StrategyMeta(BaseModel):
 
 class StrategyCondition(BaseModel):
     """A single condition in strategy entry/filter."""
+
+    model_config = ConfigDict(validate_assignment=True)
 
     indicator: str
     op: Literal["==", "!=", ">", ">=", "<", "<="]

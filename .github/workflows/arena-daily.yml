@@ -68,6 +68,10 @@ jobs:
           ALPHAEVO_DISCORD_WEBHOOK: ${{ secrets.ALPHAEVO_DISCORD_WEBHOOK }}
           ALPHAEVO_SLACK_WEBHOOK: ${{ secrets.ALPHAEVO_SLACK_WEBHOOK }}
           ALPHAEVO_WEBHOOK_URL: ${{ secrets.ALPHAEVO_WEBHOOK_URL }}
+          # Dispatch inputs are passed as environment variables (not shell
+          # interpolation) so untrusted strings can never break out of quoting.
+          ARENA_ROUNDS: ${{ inputs.rounds || '3' }}
+          ARENA_MARKET: ${{ inputs.market || 'us' }}
         run: |
           LIVE_FLAG=""
           if [ "${{ github.event_name == 'schedule' }}" = "true" ] || [ "${{ inputs.live == true }}" = "true" ]; then
@@ -78,8 +82,8 @@ jobs:
             NOTIFY_FLAG="--notify"
           fi
           alphaevo arena run \
-            --rounds "${{ inputs.rounds || '3' }}" \
-            --market "${{ inputs.market || 'us' }}" \
+            --rounds "$ARENA_ROUNDS" \
+            --market "$ARENA_MARKET" \
             $LIVE_FLAG \
             $NOTIFY_FLAG \
             --shadow-dir .alphaevo/shadow_ledger \

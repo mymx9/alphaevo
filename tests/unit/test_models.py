@@ -2,6 +2,9 @@
 
 from datetime import date
 
+import pytest
+from pydantic import ValidationError
+
 from alphaevo.models.enums import (
     ChangeType,
     ExitReason,
@@ -70,6 +73,22 @@ class TestMarketModels:
 
 
 class TestStrategyModels:
+    def test_strategy_condition_validate_assignment(self) -> None:
+        """Direct .value writes are type-checked (guards backtest crashes)."""
+        cond = StrategyCondition(indicator="rsi", op=">", value=30)
+        # Scalar assignments pass and keep their types.
+        cond.value = 25  # int -> coerced to float
+        assert isinstance(cond.value, float)
+        cond.value = True  # bool preserved
+        assert cond.value is True
+        cond.value = 0.5
+        assert cond.value == 0.5
+        # Structured / garbage assignments raise instead of corrupting the model.
+        with pytest.raises(ValidationError):
+            cond.value = {"min": 0.05, "max": 0.20}  # type: ignore[assignment]
+        with pytest.raises(ValidationError):
+            cond.value = [0.05, 0.20]  # type: ignore[assignment]
+
     def test_strategy_meta_family_id(self) -> None:
         meta = StrategyMeta(
             id="trend_pullback_v3",

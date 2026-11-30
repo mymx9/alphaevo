@@ -164,6 +164,30 @@ class TestChangeTypes:
         with pytest.raises(MutationError):
             mutator.mutate(s, [bad])
 
+    def test_none_to_value_on_value_target_is_noop(self, mutator):
+        """to_value=None on a .value target must not assign None (no-op)."""
+        s = _make_strategy()
+        change = StrategyChange(
+            change_type=ChangeType.TIGHTEN_FILTER,
+            target="entry.conditions[indicator=rsi_14].value",
+            to_value=None,
+        )
+        new = mutator.mutate(s, [change])
+        rsi = [c for c in new.entry.conditions if c.indicator == "rsi_14"][0]
+        assert rsi.value == 30  # unchanged, and no crash
+
+    def test_garbage_string_to_value_is_rejected(self, mutator):
+        """Non-numeric strings like '0.05-0.20' must not reach condition.value."""
+        s = _make_strategy()
+        change = StrategyChange(
+            change_type=ChangeType.TIGHTEN_FILTER,
+            target="entry.conditions[indicator=rsi_14].value",
+            to_value="0.05-0.20",
+        )
+        with pytest.raises(MutationError):
+            mutator.mutate(s, [change])
+        assert s.entry.conditions[0].value == 30  # original untouched
+
     def test_add_condition(self, mutator):
         s = _make_strategy()
         original_count = len(s.entry.conditions)

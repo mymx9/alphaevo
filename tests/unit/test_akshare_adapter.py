@@ -134,7 +134,7 @@ class TestFetchHistApiName:
     """akshare >= 1.20.46 renamed stock_zh_a_hist → stock_zh_a_hist_em."""
 
     @staticmethod
-    def _fake_ak(legacy: bool = False) -> tuple[types.SimpleNamespace, str]:
+    def _fake_ak(legacy: bool = False) -> tuple[types.SimpleNamespace, list[str]]:
         calls: list[str] = []
 
         def em_fn(**kwargs):
@@ -149,7 +149,7 @@ class TestFetchHistApiName:
             ak = types.SimpleNamespace(stock_zh_a_hist=legacy_fn)
         else:
             ak = types.SimpleNamespace(stock_zh_a_hist_em=em_fn, stock_zh_a_hist=legacy_fn)
-        return ak, calls  # type: ignore[return-value]
+        return ak, calls
 
     def test_uses_em_variant_when_available(self):
         fake_ak, calls = self._fake_ak()

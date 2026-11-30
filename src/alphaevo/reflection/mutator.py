@@ -305,16 +305,18 @@ def _sanitize_condition_value(raw: Any) -> Any:
 def _update_condition_value(strategy: Strategy, change: StrategyChange) -> None:
     """Update the value of an existing condition by indicator name."""
     sanitized_value = _sanitize_condition_value(change.to_value)
-    if sanitized_value is not None and not isinstance(
-        sanitized_value, (bool, int, float, str)
-    ):
-        # LLMs occasionally emit structured values (e.g. {"min": .., "max": ..}).
-        # Assignment would bypass pydantic validation (no validate_assignment)
-        # and crash the backtest later with a float-vs-dict comparison.
-        raise MutationError(
-            f"Condition value must be a scalar, got {type(sanitized_value).__name__}: "
-            f"{sanitized_value!r}"
-        )
+    if change.target.endswith(".value"):
+        # Value targets must stay numeric/boolean scalars.  Numeric and boolean
+        # strings are already coerced by _sanitize_condition_value; anything
+        # left (None, dicts, garbage strings) must not reach the backtest,
+        # where float-vs-X comparisons would crash the whole run.
+        if sanitized_value is None:
+            return  # no-op, consistent with the fallback loop below
+        if not isinstance(sanitized_value, (bool, int, float)):
+            raise MutationError(
+                f"Condition value must be a scalar, got {type(sanitized_value).__name__}: "
+                f"{sanitized_value!r}"
+            )
     if set_tunable_target(strategy, change.target, sanitized_value):
         return
 
