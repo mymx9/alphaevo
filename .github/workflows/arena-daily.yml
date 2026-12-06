@@ -60,6 +60,7 @@ jobs:
         env:
           ALPHAEVO_API_KEY: ${{ secrets.ALPHAEVO_API_KEY }}
           ALPHAEVO_LLM_MODEL: ${{ vars.ALPHAEVO_LLM_MODEL || 'gemini/gemini-3.8-flash' }}
+          ALPHAEVO_LLM_BASE_URL: ${{ vars.ALPHAEVO_LLM_BASE_URL }}
           ALPHAEVO_FEISHU_WEBHOOK: ${{ secrets.ALPHAEVO_FEISHU_WEBHOOK }}
           ALPHAEVO_WECOM_WEBHOOK: ${{ secrets.ALPHAEVO_WECOM_WEBHOOK }}
           ALPHAEVO_DINGTALK_WEBHOOK: ${{ secrets.ALPHAEVO_DINGTALK_WEBHOOK }}
